@@ -1,17 +1,17 @@
 
-/* =====================================
+/* ==========================================
    SCENTSPHERE - MY WISHLIST
-   COMPACT SHOP-STYLE CARDS
-===================================== */
+   PRODUCT CARDS + CART QUANTITY CONTROLS
+========================================== */
 
 :host {
     display: block;
     width: 100%;
 }
 
-/* =====================================
+/* ==========================================
    PAGE CONTAINER
-===================================== */
+========================================== */
 
 .wishlist-container {
     width: 100%;
@@ -23,9 +23,9 @@
     color: #30201f;
 }
 
-/* =====================================
+/* ==========================================
    PAGE HEADER
-===================================== */
+========================================== */
 
 .wishlist-header {
     text-align: center;
@@ -68,9 +68,9 @@
     font-size: 13px;
 }
 
-/* =====================================
-   COMPACT PRODUCT GRID
-===================================== */
+/* ==========================================
+   PRODUCT GRID
+========================================== */
 
 .wishlist-grid {
     display: grid;
@@ -84,9 +84,9 @@
     align-items: stretch;
 }
 
-/* =====================================
+/* ==========================================
    PRODUCT CARD
-===================================== */
+========================================== */
 
 .wishlist-card {
     position: relative;
@@ -120,7 +120,10 @@
     border-color: #c99a54;
 }
 
-/* Full-card clickable layer */
+/* ==========================================
+   FULL CARD CLICK TARGET
+========================================== */
+
 .card-click-target {
     position: absolute;
     inset: 0;
@@ -132,6 +135,7 @@
 
     padding: 0;
     margin: 0;
+
     border: none;
     border-radius: inherit;
 
@@ -144,9 +148,9 @@
     outline-offset: -3px;
 }
 
-/* =====================================
+/* ==========================================
    PRODUCT IMAGE
-===================================== */
+========================================== */
 
 .wishlist-image {
     position: relative;
@@ -188,9 +192,9 @@
     text-align: center;
 }
 
-/* =====================================
-   TOP-RIGHT REMOVE ICON
-===================================== */
+/* ==========================================
+   REMOVE FROM WISHLIST
+========================================== */
 
 .remove-icon-button {
     position: absolute;
@@ -238,9 +242,9 @@
     cursor: not-allowed;
 }
 
-/* =====================================
+/* ==========================================
    PRODUCT INFORMATION
-===================================== */
+========================================== */
 
 .wishlist-info {
     display: flex;
@@ -257,7 +261,6 @@
     font-weight: 700;
     letter-spacing: 1.6px;
     text-transform: uppercase;
-
     margin: 0 0 7px;
 }
 
@@ -282,9 +285,9 @@
     margin: 0 0 9px;
 }
 
-/* =====================================
+/* ==========================================
    AVAILABILITY
-===================================== */
+========================================== */
 
 .availability {
     display: inline-block;
@@ -307,9 +310,9 @@
     color: #ba3333;
 }
 
-/* =====================================
-   FOOTER: PRICE + VIEW DETAILS
-===================================== */
+/* ==========================================
+   FOOTER - PRICE + CART CONTROLS
+========================================== */
 
 .wishlist-product-footer {
     position: relative;
@@ -317,7 +320,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+
+    gap: 6px;
 
     width: 100%;
     min-width: 0;
@@ -330,21 +334,42 @@
 
 .product-price {
     min-width: 0;
+
     color: #351d27;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
+
     white-space: nowrap;
 }
 
-/* Same plum button as Shop cards */
-.view-details-button {
+/* ==========================================
+   CART ACTION WRAPPER
+========================================== */
+
+.cart-actions {
     position: relative;
     z-index: 3;
 
-    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+/* ==========================================
+   ADD TO CART BUTTON
+========================================== */
+
+.add-cart-button {
+    position: relative;
+    z-index: 3;
+
+    flex: 0 1 auto;
 
     min-height: 34px;
-    padding: 9px 12px;
+    padding: 8px 9px;
 
     border: 1px solid #351d27;
     border-radius: 0;
@@ -360,24 +385,86 @@
 
     transition:
         background 0.2s ease,
-        border-color 0.2s ease,
-        transform 0.2s ease;
+        border-color 0.2s ease;
 }
 
-.view-details-button:hover {
+.add-cart-button:hover:not(:disabled) {
     background: #512b3d;
     border-color: #512b3d;
-    transform: translateY(-1px);
 }
 
-.view-details-button:focus-visible {
+.add-cart-button:disabled {
+    background: #b5aaa8;
+    border-color: #b5aaa8;
+    cursor: not-allowed;
+}
+
+.add-cart-button:focus-visible,
+.quantity-button:focus-visible {
     outline: 2px solid #c99a54;
     outline-offset: 2px;
 }
 
-/* =====================================
+/* ==========================================
+   MINUS / QUANTITY / PLUS CONTROLS
+========================================== */
+
+.quantity-controls {
+    position: relative;
+    z-index: 3;
+
+    display: inline-flex;
+    align-items: center;
+
+    border: 1px solid #351d27;
+    background: #ffffff;
+
+    min-height: 34px;
+    white-space: nowrap;
+}
+
+.quantity-button {
+    width: 26px;
+    min-height: 32px;
+
+    padding: 0;
+    border: 0;
+
+    background: #351d27;
+    color: #ffffff;
+
+    font-size: 17px;
+    line-height: 1;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.quantity-button:hover:not(:disabled) {
+    background: #512b3d;
+}
+
+.quantity-button:disabled {
+    background: #b5aaa8;
+    cursor: not-allowed;
+}
+
+.quantity-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 24px;
+    padding: 0 3px;
+
+    color: #351d27;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* ==========================================
    OUT OF STOCK OVERLAY
-===================================== */
+========================================== */
 
 .out-of-stock-overlay {
     position: absolute;
@@ -389,7 +476,6 @@
     justify-content: center;
 
     background: rgba(45, 39, 42, 0.18);
-
     pointer-events: none;
 }
 
@@ -402,6 +488,7 @@
     color: #ffffff;
 
     text-align: center;
+
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 2px;
@@ -410,18 +497,18 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-/* =====================================
+/* ==========================================
    LOADING
-===================================== */
+========================================== */
 
 .wishlist-loading {
     position: relative;
     min-height: 250px;
 }
 
-/* =====================================
+/* ==========================================
    GUEST / ERROR MESSAGES
-===================================== */
+========================================== */
 
 .wishlist-message {
     text-align: center;
@@ -456,6 +543,39 @@
     cursor: pointer;
     font-weight: 600;
 }
+
+/* ==========================================
+   CART ERROR MESSAGE
+========================================== */
+
+.cart-load-message {
+    max-width: 1040px;
+    margin: 0 auto 15px;
+
+    padding: 10px 15px;
+
+    border: 1px solid #eaded5;
+
+    background: #ffffff;
+    color: #806f6a;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+    flex-wrap: wrap;
+
+    font-size: 12px;
+}
+
+.cart-load-message .retry-button {
+    margin: 0;
+}
+
+/* ==========================================
+   GUEST WISHLIST
+========================================== */
 
 .guest-wishlist {
     max-width: 650px;
@@ -507,6 +627,7 @@
 
     background: #351d27;
     color: #ffffff;
+
     border: 1px solid #351d27;
     border-radius: 6px;
 
@@ -519,6 +640,7 @@
 
     background: #ffffff;
     color: #a17b4a;
+
     border: 1px solid #a17b4a;
     border-radius: 6px;
 
@@ -534,9 +656,9 @@
     background: #f5f0ea;
 }
 
-/* =====================================
+/* ==========================================
    EMPTY WISHLIST
-===================================== */
+========================================== */
 
 .empty-wishlist {
     text-align: center;
@@ -577,11 +699,12 @@
     line-height: 1.7;
 }
 
-/* =====================================
-   TABLET
-===================================== */
+/* ==========================================
+   TABLET RESPONSIVE
+========================================== */
 
 @media (max-width: 1100px) {
+
     .wishlist-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 16px;
@@ -593,6 +716,7 @@
 }
 
 @media (max-width: 900px) {
+
     .wishlist-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 15px;
@@ -603,11 +727,12 @@
     }
 }
 
-/* =====================================
-   MOBILE
-===================================== */
+/* ==========================================
+   MOBILE RESPONSIVE
+========================================== */
 
 @media (max-width: 600px) {
+
     .wishlist-container {
         padding: 26px 14px 40px;
     }
@@ -656,18 +781,34 @@
     }
 
     .wishlist-product-footer {
-        gap: 5px;
+        gap: 4px;
         padding-top: 10px;
     }
 
     .product-price {
-        font-size: 11px;
+        font-size: 10px;
     }
 
-    .view-details-button {
+    .add-cart-button {
         min-height: 30px;
-        padding: 7px 7px;
+        padding: 6px 5px;
         font-size: 9px;
+    }
+
+    .quantity-controls {
+        min-height: 30px;
+    }
+
+    .quantity-button {
+        width: 23px;
+        min-height: 28px;
+        font-size: 16px;
+    }
+
+    .quantity-number {
+        min-width: 19px;
+        padding: 0 2px;
+        font-size: 10px;
     }
 
     .remove-icon-button {
@@ -688,11 +829,12 @@
     }
 }
 
-/* =====================================
+/* ==========================================
    VERY SMALL MOBILE
-===================================== */
+========================================== */
 
 @media (max-width: 380px) {
+
     .wishlist-grid {
         grid-template-columns: 1fr;
         max-width: 290px;
@@ -707,7 +849,7 @@
         font-size: 13px;
     }
 
-    .view-details-button {
+    .add-cart-button {
         padding: 9px 12px;
         font-size: 10px;
     }
