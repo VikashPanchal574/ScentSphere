@@ -19,17 +19,15 @@
             </p>
 
             <template if:false={isGuestUser}>
-
                 <div class="wishlist-total">
                     {wishlistCount} Saved Fragrances
                 </div>
-
             </template>
 
         </div>
 
         <!-- ======================================
-             GUEST WISHLIST
+             GUEST WISHLIST MESSAGE
         ======================================= -->
 
         <template if:true={isGuestUser}>
@@ -37,11 +35,13 @@
             <div class="wishlist-message guest-wishlist">
 
                 <div class="guest-heart">
+
                     <lightning-icon
                         icon-name="utility:heart"
                         size="large"
                         alternative-text="Wishlist">
                     </lightning-icon>
+
                 </div>
 
                 <h2>Your Wishlist Awaits</h2>
@@ -74,7 +74,7 @@
         </template>
 
         <!-- ======================================
-             WISHLIST LOADING
+             LOADING
         ======================================= -->
 
         <template if:true={isLoading}>
@@ -91,7 +91,7 @@
         </template>
 
         <!-- ======================================
-             WISHLIST ERROR
+             ERROR MESSAGE
         ======================================= -->
 
         <template if:true={errorMessage}>
@@ -117,20 +117,19 @@
              CART LOADING ERROR
         ======================================= -->
 
-        <template if:true={cartErrorMessage}>
+        <template if:true={cartError}>
 
-            <div class="cart-load-message" role="alert">
+            <div class="cart-load-error" role="alert">
 
                 <span>
-                    Could not load your current Cart quantities.
-                    {cartErrorMessage}
+                    Unable to load Cart quantities.
+                    {cartError}
                 </span>
 
                 <button
                     type="button"
-                    class="retry-button"
                     onclick={handleRetryCart}>
-                    Retry Cart
+                    Retry
                 </button>
 
             </div>
@@ -153,9 +152,9 @@
                         class="wishlist-card"
                         key={item.Id}>
 
-                        <!-- ==================================
-                             FULL CARD NAVIGATION
-                        =================================== -->
+                        <!-- ==========================
+                             FULL CARD CLICK
+                        =========================== -->
 
                         <button
                             class="card-click-target"
@@ -165,9 +164,9 @@
                             aria-label={item.detailsLabel}>
                         </button>
 
-                        <!-- ==================================
-                             REMOVE FROM WISHLIST
-                        =================================== -->
+                        <!-- ==========================
+                             REMOVE WISHLIST ICON
+                        =========================== -->
 
                         <button
                             class="remove-icon-button"
@@ -186,9 +185,9 @@
 
                         </button>
 
-                        <!-- ==================================
+                        <!-- ==========================
                              PRODUCT IMAGE
-                        =================================== -->
+                        =========================== -->
 
                         <div class="wishlist-image">
 
@@ -226,9 +225,9 @@
 
                         </div>
 
-                        <!-- ==================================
+                        <!-- ==========================
                              PRODUCT INFORMATION
-                        =================================== -->
+                        =========================== -->
 
                         <div class="wishlist-info">
 
@@ -266,8 +265,7 @@
 
                             <!-- INACTIVE -->
 
-                            <template
-                                if:true={item.isCurrentlyUnavailable}>
+                            <template if:true={item.isCurrentlyUnavailable}>
 
                                 <span class="availability unavailable">
                                     Currently Unavailable
@@ -275,9 +273,9 @@
 
                             </template>
 
-                            <!-- ==================================
+                            <!-- ==========================
                                  PRICE + CART CONTROLS
-                            =================================== -->
+                            =========================== -->
 
                             <div class="wishlist-product-footer">
 
@@ -294,15 +292,13 @@
 
                                 </span>
 
-                                <!-- ==================================
-                                     INDEPENDENT CART ACTIONS
-                                =================================== -->
+                                <!-- ==========================
+                                     CART ACTIONS
+                                =========================== -->
 
-                                <div
-                                    class="cart-actions"
-                                    onclick={stopCardNavigation}>
+                                <div class="cart-actions">
 
-                                    <!-- CART NOT LOADED -->
+                                    <!-- CART NOT READY -->
 
                                     <template if:false={cartReady}>
 
@@ -310,36 +306,32 @@
                                             class="add-cart-button"
                                             type="button"
                                             disabled>
-                                            Loading Cart...
+                                            Loading...
                                         </button>
 
                                     </template>
 
-                                    <!-- CART LOADED -->
+                                    <!-- CART READY -->
 
                                     <template if:true={cartReady}>
 
                                         <!-- ==========================
-                                             ALREADY IN CART
-                                             SHOW - QUANTITY +
+                                             ALREADY ADDED TO CART
                                         =========================== -->
 
                                         <template if:true={item.isInCart}>
 
-                                            <div
-                                                class="quantity-controls"
-                                                aria-label="Cart quantity controls">
+                                            <div class="quantity-controls">
 
-                                                <!-- MINUS -->
+                                                <!-- MINUS BUTTON -->
 
                                                 <button
                                                     class="quantity-button"
                                                     type="button"
                                                     data-perfume-id={item.Perfume__c}
-                                                    aria-label="Decrease cart quantity"
-                                                    title="Decrease quantity"
-                                                    disabled={item.isCartUpdating}
-                                                    onclick={handleDecreaseQuantity}>
+                                                    disabled={item.cartBusy}
+                                                    onclick={handleDecrease}
+                                                    aria-label="Decrease quantity">
                                                     −
                                                 </button>
 
@@ -348,21 +340,18 @@
                                                 <span
                                                     class="quantity-number"
                                                     aria-live="polite">
-
                                                     {item.cartQuantity}
-
                                                 </span>
 
-                                                <!-- PLUS -->
+                                                <!-- PLUS BUTTON -->
 
                                                 <button
                                                     class="quantity-button"
                                                     type="button"
                                                     data-perfume-id={item.Perfume__c}
-                                                    aria-label="Increase cart quantity"
-                                                    title="Increase quantity"
-                                                    disabled={item.isIncreaseDisabled}
-                                                    onclick={handleIncreaseQuantity}>
+                                                    disabled={item.disablePlus}
+                                                    onclick={handleIncrease}
+                                                    aria-label="Increase quantity">
                                                     +
                                                 </button>
 
@@ -371,49 +360,27 @@
                                         </template>
 
                                         <!-- ==========================
-                                             NOT IN CART
-                                             SHOW ADD TO CART
+                                             NOT ADDED TO CART
                                         =========================== -->
 
                                         <template if:false={item.isInCart}>
 
-                                            <!-- AVAILABLE PERFUME -->
+                                            <button
+                                                class="add-cart-button"
+                                                type="button"
+                                                data-perfume-id={item.Perfume__c}
+                                                disabled={item.disableAdd}
+                                                onclick={handleAddToCart}>
 
-                                            <template if:true={item.isAvailable}>
+                                                <template if:true={item.isAvailable}>
+                                                    Add to Cart
+                                                </template>
 
-                                                <button
-                                                    class="add-cart-button"
-                                                    type="button"
-                                                    data-perfume-id={item.Perfume__c}
-                                                    disabled={item.isAddDisabled}
-                                                    onclick={handleAddToCart}>
-
-                                                    <template
-                                                        if:true={item.isCartUpdating}>
-                                                        Adding...
-                                                    </template>
-
-                                                    <template
-                                                        if:false={item.isCartUpdating}>
-                                                        Add to Cart
-                                                    </template>
-
-                                                </button>
-
-                                            </template>
-
-                                            <!-- UNAVAILABLE PERFUME -->
-
-                                            <template if:false={item.isAvailable}>
-
-                                                <button
-                                                    class="add-cart-button"
-                                                    type="button"
-                                                    disabled>
+                                                <template if:false={item.isAvailable}>
                                                     Unavailable
-                                                </button>
+                                                </template>
 
-                                            </template>
+                                            </button>
 
                                         </template>
 

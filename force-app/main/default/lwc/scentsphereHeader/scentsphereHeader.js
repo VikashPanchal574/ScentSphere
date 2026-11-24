@@ -285,13 +285,39 @@ export default class ScentsphereHeader extends NavigationMixin(LightningElement)
         }
     }
 
-    // Refresh Cart count and show latest Add to Cart message
+  
+    // ==========================================
+    // CART UPDATE + MAX QUANTITY NOTIFICATION
+    // ==========================================
+
     handleCartUpdate(message) {
 
-        // Existing Cart badge functionality
+        // ==========================================
+        // NEW: MAXIMUM QUANTITY WARNING
+        // SAME TOAST STYLE AS WISHLIST
+        // ==========================================
+
+        if (message?.action === 'maxQuantityReached') {
+
+            this.showHeaderNotification(
+                'Maximum Quantity Reached',
+                'You cannot add more than the available stock.',
+                'warning'
+            );
+
+            return;
+        }
+
+        // ==========================================
+        // EXISTING CART BADGE FUNCTIONALITY
+        // ==========================================
+
         this.loadCartCount();
 
-        // Show toast only after successful Add to Cart
+        // ==========================================
+        // EXISTING ADD TO CART NOTIFICATION
+        // ==========================================
+
         if (message?.action === 'added') {
 
             this.showHeaderNotification(
@@ -303,6 +329,7 @@ export default class ScentsphereHeader extends NavigationMixin(LightningElement)
             );
         }
     }
+
 
 
     // ==========================================

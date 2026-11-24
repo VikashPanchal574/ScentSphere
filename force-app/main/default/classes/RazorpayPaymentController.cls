@@ -92,7 +92,7 @@ public without sharing class RazorpayPaymentController {
                 'callback_method' => 'get',
                 'notify' => new Map<String, Object>{
                     'sms' => false,
-                    'email' => false
+                    'email' => false    
                 },
                 'reminder_enable' => false
             };

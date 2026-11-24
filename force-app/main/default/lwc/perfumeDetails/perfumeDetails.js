@@ -942,18 +942,40 @@ export default class PerfumeDetails extends NavigationMixin(LightningElement) {
     }
 
     // ==========================================
-    // UPDATED: INCREASE QUANTITY
+    // INCREASE QUANTITY WITH WARNING TOAST
     // ==========================================
 
-    handleIncrease() {
+   
+handleIncrease() {
 
-        // Stop at available stock minus Cart quantity
-        if (this.isIncreaseDisabled) {
-            return;
-        }
-
-        this.quantity++;
+    // Out of stock
+    if (this.isOutOfStock) {
+        return;
     }
+
+    // Wait until cart quantity is loaded
+    if (
+        !this.isGuest &&
+        (
+            this.isCartQuantityLoading ||
+            !this.cartQuantityLoaded
+        )
+    ) {
+        return;
+    }
+
+    // Maximum quantity reached: use the existing Header LMS toast.
+    // The header has one shared notification, so repeated clicks cannot stack it.
+    if (this.isIncreaseDisabled) {
+        publish(this.messageContext, CART_UPDATE, {
+            action: 'maxQuantityReached'
+        });
+        return;
+    }
+
+    // Increase quantity
+    this.quantity++;
+}
 
     // ==========================================
     // DECREASE QUANTITY
@@ -981,7 +1003,7 @@ export default class PerfumeDetails extends NavigationMixin(LightningElement) {
     }
 
     // ==========================================
-    // UPDATED: DISABLE PLUS BUTTON
+    // EXISTING MAXIMUM QUANTITY VALIDATION
     // ==========================================
 
     get isIncreaseDisabled() {
@@ -1005,6 +1027,23 @@ export default class PerfumeDetails extends NavigationMixin(LightningElement) {
         return this.quantity >=
             this.remainingAddableQuantity;
     }
+
+    // ==========================================
+    // NEW: PLUS BUTTON DISABLED STATE
+    // ==========================================
+
+    get isIncreaseUnavailable() {
+
+        return this.isOutOfStock ||
+            (
+                !this.isGuest &&
+                (
+                    this.isCartQuantityLoading ||
+                    !this.cartQuantityLoaded
+                )
+            );
+    }
+
 
     // ==========================================
     // UPDATED: DISABLE ADD TO CART

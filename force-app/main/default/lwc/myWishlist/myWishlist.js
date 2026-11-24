@@ -40,44 +40,21 @@ import removeCartItem
 
 export default class MyWishlist extends NavigationMixin(LightningElement) {
 
-    // ==========================================
-    // USER AND WISHLIST
-    // ==========================================
-
     isGuestUser = isGuest;
 
     wishlistItems = [];
-
     isLoading = true;
     isRemoving = false;
-
     errorMessage = '';
 
-    // ==========================================
-    // CART STATE
-    // ==========================================
-
-    cartItemsByPerfume = new Map();
-
-    updatingCartIds = new Set();
-
+    // CART
+    cartMap = new Map();
     cartReady = false;
-    isCartLoading = false;
-    cartErrorMessage = '';
-
-    cartRequestId = 0;
-    componentDisconnected = false;
-
-    // ==========================================
-    // LMS MESSAGE CONTEXT
-    // ==========================================
+    cartError = '';
+    busyIds = new Set();
 
     @wire(MessageContext)
     messageContext;
-
-    // ==========================================
-    // CURRENT PAGE REFERENCE
-    // ==========================================
 
     @wire(CurrentPageReference)
     currentPageReference;
@@ -87,9 +64,6 @@ export default class MyWishlist extends NavigationMixin(LightningElement) {
     // ==========================================
 
     connectedCallback() {
-
-        this.componentDisconnected = false;
-
         if (this.isGuestUser) {
             this.isLoading = false;
             return;
@@ -98,55 +72,26 @@ export default class MyWishlist extends NavigationMixin(LightningElement) {
         this.loadWishlist();
     }
 
-    disconnectedCallback() {
-
-        this.componentDisconnected = true;
-
-        // Ignore pending old Cart responses.
-        this.cartRequestId++;
-    }
-
     // ==========================================
-    // LOAD WISHLIST
+    // LOAD WISHLIST + CART
     // ==========================================
 
     async loadWishlist() {
-
-        if (this.isGuestUser) {
-            this.isLoading = false;
-            return;
-        }
 
         this.isLoading = true;
         this.errorMessage = '';
 
         try {
-
             const result = await getWishlist();
 
-            if (this.componentDisconnected) {
-                return;
-            }
-
             this.wishlistItems = (result || []).map(item => ({
-                ...item
+                ...item,
+                ...this.productState(item)
             }));
 
-            this.decorateWishlistItems();
-
-            // Get existing quantities from Salesforce Cart.
-            await this.loadCartQuantities();
-
         } catch (error) {
-
-            if (this.componentDisconnected) {
-                return;
-            }
-
             this.wishlistItems = [];
-
-            this.errorMessage =
-                this.getErrorMessage(error);
+            this.errorMessage = this.getErrorMessage(error);
 
             this.showToast(
                 'Wishlist Error',
@@ -155,203 +100,111 @@ export default class MyWishlist extends NavigationMixin(LightningElement) {
             );
 
         } finally {
+            this.isLoading = false;
+        }
 
-            if (!this.componentDisconnected) {
-                this.isLoading = false;
-            }
+        if (!this.errorMessage) {
+            await this.loadCart();
         }
     }
 
     // ==========================================
-    // WISHLIST GETTERS
+    // GET CURRENT CART
+    // ==========================================
+
+    async loadCart() {
+
+        this.cartReady = false;
+        this.cartError = '';
+        this.refreshProducts();
+
+        try {
+            const response = await getCartFresh();
+
+            const map = new Map();
+
+            (response?.items || []).forEach(item => {
+                map.set(item.Perfume__c, {
+                    id: item.Id,
+                    quantity: Number(item.Quantity__c || 0)
+                });
+            });
+
+            this.cartMap = map;
+            this.cartReady = true;
+
+        } catch (error) {
+            this.cartError = this.getErrorMessage(error);
+            this.cartMap = new Map();
+        }
+
+        this.refreshProducts();
+    }
+
+    // ==========================================
+    // PRODUCT UI STATE
+    // ==========================================
+
+    productState(item) {
+
+        const perfume = item.Perfume__r;
+        const stock = Number(perfume?.Stock_Quantity__c ?? 0);
+        const active = perfume?.Active__c === true;
+
+        const cartItem = this.cartMap.get(item.Perfume__c);
+        const quantity = this.cartReady
+            ? Number(cartItem?.quantity || 0)
+            : 0;
+
+        const busy = this.busyIds.has(item.Perfume__c);
+
+        return {
+            stockQuantity: stock,
+            isOutOfStock: stock <= 0,
+            isAvailable: active && stock > 0,
+            isCurrentlyUnavailable: !active && stock > 0,
+
+            detailsLabel:
+                'View details for ' +
+                (perfume?.Product_Name__c || 'perfume'),
+
+            cartQuantity: quantity,
+            isInCart: quantity > 0,
+            cartBusy: busy,
+
+            disableAdd:
+                !this.cartReady || busy || !active || stock <= 0,
+
+            disablePlus:
+                !this.cartReady || busy ||
+                !active || stock <= 0 || quantity >= stock
+        };
+    }
+
+    refreshProducts() {
+        this.wishlistItems = this.wishlistItems.map(item => ({
+            ...item,
+            ...this.productState(item)
+        }));
+    }
+
+    // ==========================================
+    // WISHLIST STATES
     // ==========================================
 
     get hasItems() {
         return this.wishlistItems.length > 0;
     }
 
-    get showEmpty() {
-
-        return !this.isLoading &&
-            !this.isGuestUser &&
-            !this.errorMessage &&
-            !this.hasItems;
-    }
-
     get wishlistCount() {
         return this.wishlistItems.length;
     }
 
-    // ==========================================
-    // GET FRESH CART QUANTITIES
-    // ==========================================
-
-    async loadCartQuantities() {
-
-        if (this.isGuestUser) {
-            return;
-        }
-
-        const requestId = ++this.cartRequestId;
-
-        this.isCartLoading = true;
-        this.cartReady = false;
-        this.cartErrorMessage = '';
-
-        this.decorateWishlistItems();
-
-        try {
-
-            const response = await getCartFresh();
-
-            if (
-                this.componentDisconnected ||
-                requestId !== this.cartRequestId
-            ) {
-                return;
-            }
-
-            const updatedMap = new Map();
-
-            (response?.items || []).forEach(item => {
-
-                if (item.Perfume__c) {
-
-                    updatedMap.set(item.Perfume__c, {
-
-                        cartItemId: item.Id,
-
-                        quantity: Number(
-                            item.Quantity__c ?? 0
-                        ),
-
-                        latestStock:
-                            item.Perfume__r?.Stock_Quantity__c,
-
-                        latestActive:
-                            item.Perfume__r?.Active__c
-                    });
-                }
-            });
-
-            this.cartItemsByPerfume = updatedMap;
-
-            this.cartReady = true;
-
-        } catch (error) {
-
-            if (
-                this.componentDisconnected ||
-                requestId !== this.cartRequestId
-            ) {
-                return;
-            }
-
-            this.cartErrorMessage =
-                this.getErrorMessage(error);
-
-            this.cartReady = false;
-
-            // Avoid showing stale Cart quantities.
-            this.cartItemsByPerfume = new Map();
-
-        } finally {
-
-            if (
-                !this.componentDisconnected &&
-                requestId === this.cartRequestId
-            ) {
-
-                this.isCartLoading = false;
-
-                this.decorateWishlistItems();
-            }
-        }
-    }
-
-    handleRetryCart() {
-        this.loadCartQuantities();
-    }
-
-    // ==========================================
-    // PREPARE PRODUCT DISPLAY STATES
-    // ==========================================
-
-    decorateWishlistItems() {
-
-        this.wishlistItems = this.wishlistItems.map(item => {
-
-            const perfume = item.Perfume__r;
-
-            const existing =
-                this.cartItemsByPerfume.get(
-                    item.Perfume__c
-                );
-
-            const quantity = this.cartReady
-                ? (existing?.quantity || 0)
-                : 0;
-
-            const stock = Number(
-                existing?.latestStock ??
-                perfume?.Stock_Quantity__c ??
-                0
-            );
-
-            const active =
-                existing?.latestActive ??
-                perfume?.Active__c;
-
-            const isActive = active === true;
-
-            const isOutOfStock = stock <= 0;
-
-            const isBusy =
-                this.updatingCartIds.has(
-                    item.Perfume__c
-                );
-
-            return {
-
-                ...item,
-
-                stockQuantity: stock,
-
-                isOutOfStock,
-
-                isAvailable:
-                    isActive && !isOutOfStock,
-
-                isCurrentlyUnavailable:
-                    !isActive && !isOutOfStock,
-
-                detailsLabel:
-                    'View details for ' +
-                    (
-                        perfume?.Product_Name__c ||
-                        'perfume'
-                    ),
-
-                cartQuantity: quantity,
-
-                isInCart: quantity > 0,
-
-                isCartUpdating: isBusy,
-
-                isAddDisabled:
-                    !this.cartReady ||
-                    isBusy ||
-                    !isActive ||
-                    isOutOfStock,
-
-                isIncreaseDisabled:
-                    !this.cartReady ||
-                    isBusy ||
-                    !isActive ||
-                    isOutOfStock ||
-                    quantity >= stock
-            };
-        });
+    get showEmpty() {
+        return !this.isLoading &&
+            !this.isGuestUser &&
+            !this.errorMessage &&
+            !this.hasItems;
     }
 
     // ==========================================
@@ -365,334 +218,152 @@ export default class MyWishlist extends NavigationMixin(LightningElement) {
         const perfumeId =
             event.currentTarget.dataset.perfumeId;
 
-        if (!perfumeId) {
-            return;
-        }
+        if (!perfumeId) return;
 
         this[NavigationMixin.Navigate]({
-
             type: 'comm__namedPage',
-
             attributes: {
                 name: 'Product_Details__c'
             },
-
             state: {
-
                 c__recordId: perfumeId,
-
                 c__source: 'wishlist',
-
                 c__returnPage:
-                    this.currentPageReference
-                        ?.attributes?.name ||
+                    this.currentPageReference?.attributes?.name ||
                     'Wishlist__c'
             }
         });
     }
 
     // ==========================================
-    // PREVENT CART BUTTON FROM OPENING DETAILS
-    // ==========================================
-
-    stopCardNavigation(event) {
-        event.stopPropagation();
-    }
-
-    // ==========================================
-    // ADD TO CART BUTTON
+    // CART BUTTON HANDLERS
     // ==========================================
 
     handleAddToCart(event) {
-
-        event.preventDefault();
         event.stopPropagation();
+        this.changeCart(event.currentTarget.dataset.perfumeId, 'add');
+    }
 
-        const perfumeId =
-            event.currentTarget.dataset.perfumeId;
+    handleIncrease(event) {
+        event.stopPropagation();
+        this.changeCart(event.currentTarget.dataset.perfumeId, 'plus');
+    }
 
-        this.changeCartQuantity(
-            perfumeId,
-            'add'
-        );
+    handleDecrease(event) {
+        event.stopPropagation();
+        this.changeCart(event.currentTarget.dataset.perfumeId, 'minus');
     }
 
     // ==========================================
-    // INCREASE QUANTITY BUTTON
+    // COMMON CART METHOD
     // ==========================================
 
-    handleIncreaseQuantity(event) {
-
-        event.preventDefault();
-        event.stopPropagation();
-
-        const perfumeId =
-            event.currentTarget.dataset.perfumeId;
-
-        this.changeCartQuantity(
-            perfumeId,
-            'increase'
-        );
-    }
-
-    // ==========================================
-    // DECREASE QUANTITY BUTTON
-    // ==========================================
-
-    handleDecreaseQuantity(event) {
-
-        event.preventDefault();
-        event.stopPropagation();
-
-        const perfumeId =
-            event.currentTarget.dataset.perfumeId;
-
-        this.changeCartQuantity(
-            perfumeId,
-            'decrease'
-        );
-    }
-
-    // ==========================================
-    // COMMON CART QUANTITY HANDLER
-    // ==========================================
-
-    async changeCartQuantity(perfumeId, action) {
+    async changeCart(perfumeId, action) {
 
         if (
             !perfumeId ||
-            this.updatingCartIds.has(perfumeId)
-        ) {
-            return;
-        }
+            !this.cartReady ||
+            this.busyIds.size > 0
+        ) return;
 
-        if (this.isGuestUser) {
-            this.handleGuestLogin();
-            return;
-        }
-
-        if (!this.cartReady) {
-
-            this.showToast(
-                'Cart Unavailable',
-                'Retry loading your cart first.',
-                'error'
-            );
-
-            return;
-        }
-
-        const wishlistItem = this.wishlistItems.find(
-            item => item.Perfume__c === perfumeId
+        const item = this.wishlistItems.find(
+            p => p.Perfume__c === perfumeId
         );
 
-        if (!wishlistItem) {
-            return;
-        }
+        if (!item) return;
 
-        const existing =
-            this.cartItemsByPerfume.get(perfumeId);
+        const existing = this.cartMap.get(perfumeId);
+        const quantity = Number(existing?.quantity || 0);
 
-        const currentQuantity = Number(
-            existing?.quantity || 0
-        );
+        if (action !== 'minus' && (
+            !item.isAvailable ||
+            quantity >= item.stockQuantity
+        )) return;
 
-        const stock = Number(
-            wishlistItem.stockQuantity ?? 0
-        );
+        if (action === 'minus' && quantity <= 0) return;
 
-        const canIncrease =
-            wishlistItem.isAvailable &&
-            currentQuantity < stock;
-
-        // Stock and availability validation.
-        if (
-            action !== 'decrease' &&
-            !canIncrease
-        ) {
-
-            this.showToast(
-                'Stock Unavailable',
-                'No more quantity is available for this perfume.',
-                'error'
-            );
-
-            return;
-        }
-
-        if (
-            action === 'decrease' &&
-            (!existing || currentQuantity <= 0)
-        ) {
-            return;
-        }
-
-        // Prevent duplicate clicks for same perfume.
-        this.updatingCartIds = new Set([
-            ...this.updatingCartIds,
-            perfumeId
-        ]);
-
-        this.decorateWishlistItems();
-
-        let saved = false;
+        this.busyIds = new Set([...this.busyIds, perfumeId]);
+        this.refreshProducts();
 
         try {
 
-            // ==================================
-            // MINUS BUTTON
-            // ==================================
+            if (action === 'minus' && quantity === 1) {
 
-            if (action === 'decrease') {
-
-                if (currentQuantity === 1) {
-
-                    // Quantity becomes zero: remove Cart Item.
-                    await removeCartItem({
-                        cartItemId: existing.cartItemId
-                    });
-
-                } else {
-
-                    await updateQuantity({
-
-                        cartItemId:
-                            existing.cartItemId,
-
-                        quantity:
-                            currentQuantity - 1
-                    });
-                }
-
-            // ==================================
-            // PLUS BUTTON / EXISTING CART ITEM
-            // ==================================
-
-            } else if (
-                existing &&
-                currentQuantity > 0
-            ) {
-
-                await updateQuantity({
-
-                    cartItemId:
-                        existing.cartItemId,
-
-                    quantity:
-                        currentQuantity + 1
+                await removeCartItem({
+                    cartItemId: existing.id
                 });
 
-            // ==================================
-            // FIRST ADD TO CART
-            // ==================================
+            } else if (action === 'minus') {
+
+                await updateQuantity({
+                    cartItemId: existing.id,
+                    quantity: quantity - 1
+                });
+
+            } else if (quantity > 0) {
+
+                await updateQuantity({
+                    cartItemId: existing.id,
+                    quantity: quantity + 1
+                });
 
             } else {
 
                 await addToCart({
-                    perfumeId: perfumeId,
+                    perfumeId,
                     quantity: 1
                 });
             }
 
-            saved = true;
+            // Existing Header badge and custom notification
+            publish(this.messageContext, CART_UPDATE, {
+                action: action === 'add'
+                    ? 'added'
+                    : 'quantity_changed',
+                perfumeName: item.Perfume__r?.Product_Name__c || ''
+            });
 
-            // ==================================
-            // NOTIFY HEADER THROUGH LMS
-            // ==================================
+            // Fetch actual saved quantity
+            await this.loadCart();
 
-            publish(
-                this.messageContext,
-                CART_UPDATE,
-                {
-
-                    action:
-                        action === 'decrease'
-                            ? 'quantity_changed'
-                            : 'added',
-
-                    perfumeName:
-                        wishlistItem.Perfume__r
-                            ?.Product_Name__c || ''
-                }
-            );
-
-            // ==================================
-            // REFRESH QUANTITY FROM SALESFORCE
-            // ==================================
-
-            await this.loadCartQuantities();
-
-            if (this.cartReady) {
-
+            if (!this.cartReady) {
                 this.showToast(
-                    'Cart Updated',
-                    'Shopping cart updated successfully.',
-                    'success'
-                );
-
-            } else {
-
-                this.showToast(
-                    'Cart Updated',
-                    'Saved, but could not refresh the quantity. Please retry loading your cart.',
+                    'Cart Refresh Error',
+                    'Cart updated, but could not refresh quantity.',
                     'warning'
                 );
             }
 
         } catch (error) {
-
             this.showToast(
-                saved
-                    ? 'Cart Refresh Error'
-                    : 'Cart Update Error',
-
+                'Cart Error',
                 this.getErrorMessage(error),
                 'error'
             );
 
         } finally {
-
-            const updated = new Set(
-                this.updatingCartIds
-            );
-
+            const updated = new Set(this.busyIds);
             updated.delete(perfumeId);
-
-            this.updatingCartIds = updated;
-
-            this.decorateWishlistItems();
+            this.busyIds = updated;
+            this.refreshProducts();
         }
     }
 
     // ==========================================
-    // GUEST LOGIN
+    // GUEST NAVIGATION
     // ==========================================
 
     handleGuestLogin() {
-
         this[NavigationMixin.Navigate]({
-
             type: 'comm__loginPage',
-
-            attributes: {
-                actionName: 'login'
-            }
+            attributes: { actionName: 'login' }
         });
     }
 
-    // ==========================================
-    // GUEST SHOP
-    // ==========================================
-
     handleGuestShop() {
-
         this[NavigationMixin.Navigate]({
-
             type: 'comm__namedPage',
-
-            attributes: {
-                name: 'Shop__c'
-            }
+            attributes: { name: 'Shop__c' }
         });
     }
 
@@ -702,50 +373,29 @@ export default class MyWishlist extends NavigationMixin(LightningElement) {
 
     async handleRemove(event) {
 
-        event.preventDefault();
         event.stopPropagation();
 
         const perfumeId =
             event.currentTarget.dataset.perfumeId;
 
-        if (
-            !perfumeId ||
-            this.isRemoving
-        ) {
-            return;
-        }
+        if (!perfumeId || this.isRemoving) return;
 
         this.isRemoving = true;
 
         try {
+            await removeFromWishlist({ perfumeId });
 
-            await removeFromWishlist({
-                perfumeId: perfumeId
+            this.wishlistItems = this.wishlistItems.filter(
+                item => item.Perfume__c !== perfumeId
+            );
+
+            // Existing Header yellow notification
+            publish(this.messageContext, WISHLIST_UPDATE, {
+                perfumeId,
+                isWishlisted: false
             });
 
-            this.wishlistItems =
-                this.wishlistItems.filter(
-                    item =>
-                        item.Perfume__c !== perfumeId
-                );
-
-            publish(
-                this.messageContext,
-                WISHLIST_UPDATE,
-                {
-                    perfumeId: perfumeId,
-                    isWishlisted: false
-                }
-            );
-
-            this.showToast(
-                'Removed from Wishlist',
-                'Perfume has been removed successfully.',
-                'success'
-            );
-
         } catch (error) {
-
             this.showToast(
                 'Unable to Remove',
                 this.getErrorMessage(error),
@@ -753,39 +403,36 @@ export default class MyWishlist extends NavigationMixin(LightningElement) {
             );
 
         } finally {
-
             this.isRemoving = false;
         }
     }
 
     // ==========================================
-    // RETRY LOADING
+    // RETRY
     // ==========================================
 
     handleRetry() {
         this.loadWishlist();
     }
 
+    handleRetryCart() {
+        this.loadCart();
+    }
+
     // ==========================================
-    // TOAST HELPER
+    // ERROR HELPERS
     // ==========================================
 
     showToast(title, message, variant) {
-
         Toast.show({
             label: title,
-            message: message,
-            variant: variant,
+            message,
+            variant,
             mode: 'dismissible'
         }, this);
     }
 
-    // ==========================================
-    // ERROR MESSAGE HELPER
-    // ==========================================
-
     getErrorMessage(error) {
-
         return error?.body?.message ||
             error?.message ||
             'Something went wrong. Please try again.';
