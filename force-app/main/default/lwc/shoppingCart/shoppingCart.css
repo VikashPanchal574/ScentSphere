@@ -414,3 +414,38 @@
         max-width: 260px;
     }
 }
+
+/* ==========================================
+   BACK TO SHOP BUTTON
+========================================== */
+
+.back-to-shop-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 10px 15px;
+    margin-bottom: 25px;
+
+    background: transparent;
+    border: 1px solid #c69250;
+    border-radius: 0;
+
+    color: #9a642e;
+    font-size: 12px;
+    font-weight: 500;
+
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.back-to-shop-button:hover {
+    background: #f5ecdf;
+    border-color: #a9773e;
+    color: #71461f;
+}
+
+.back-to-shop-button:focus-visible {
+    outline: 2px solid #c69250;
+    outline-offset: 3px;
+}

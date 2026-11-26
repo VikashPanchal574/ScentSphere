@@ -1,0 +1,141 @@
+
+<template>
+    <section class="reviews-container">
+
+        <div class="reviews-heading">
+            <p class="eyebrow">CUSTOMER EXPERIENCES</p>
+            <h2>Customer Reviews &amp; Ratings</h2>
+        </div>
+
+        <template if:true={isLoading}>
+            <lightning-spinner
+                alternative-text="Loading reviews"
+                size="small">
+            </lightning-spinner>
+        </template>
+
+        <div class="rating-summary">
+            <div class="average">{averageRating} / 5</div>
+            <div class="review-count">
+                Based on {reviewCount} reviews
+            </div>
+        </div>
+
+        <template if:true={hasReviews}>
+            <div class="review-list">
+
+                <template for:each={reviews} for:item="review">
+
+                    <article key={review.id} class="review-card">
+
+                        <div class="review-customer">
+                            <strong>{review.customerName}</strong>
+                            <span class="verified">
+                                ✓ Verified Purchase
+                            </span>
+                        </div>
+
+                        <div class="stars">
+                            {review.stars}
+                        </div>
+
+                        <h3>{review.title}</h3>
+                        <p>{review.reviewText}</p>
+
+                    </article>
+
+                </template>
+            </div>
+        </template>
+
+        <template if:false={hasReviews}>
+            <p class="empty-reviews">
+                No approved reviews yet.
+            </p>
+        </template>
+
+        <div class="review-form-section">
+
+            <template if:true={canReview}>
+
+                <template if:false={showForm}>
+                    <button
+                        class="review-button"
+                        onclick={handleOpenForm}
+                        type="button">
+                        {reviewButtonLabel}
+                    </button>
+                </template>
+
+                <template if:true={showForm}>
+
+                    <h3>Share Your Experience</h3>
+
+                    <lightning-combobox
+                        label="Your Rating"
+                        value={rating}
+                        options={ratingOptions}
+                        onchange={handleRatingChange}>
+                    </lightning-combobox>
+
+                    <lightning-input
+                        label="Review Title"
+                        value={reviewTitle}
+                        maxlength="150"
+                        required
+                        onchange={handleTitleChange}>
+                    </lightning-input>
+
+                    <lightning-textarea
+                        label="Your Review"
+                        value={reviewText}
+                        maxlength="5000"
+                        required
+                        onchange={handleTextChange}>
+                    </lightning-textarea>
+
+                    <div class="form-actions">
+                        <button
+                            class="review-button"
+                            onclick={handleSubmit}
+                            disabled={isSaving}
+                            type="button">
+                            Submit Review
+                        </button>
+
+                        <button
+                            class="cancel-button"
+                            onclick={handleCancel}
+                            type="button">
+                            Cancel
+                        </button>
+                    </div>
+
+                </template>
+
+                <template if:true={hasReview}>
+                    <p class="review-status">
+                        Your review status: {data.myStatus}
+                    </p>
+                </template>
+
+            </template>
+
+            <template if:false={canReview}>
+                <p class="review-restricted">
+                    {unavailableMessage}
+                </p>
+            </template>
+
+            <template if:true={message}>
+                <p class="success-message">{message}</p>
+            </template>
+
+            <template if:true={errorMessage}>
+                <p class="error-message">{errorMessage}</p>
+            </template>
+
+        </div>
+
+    </section>
+</template>

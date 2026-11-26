@@ -86,7 +86,7 @@ result.orders = [
            Total_Amount__c
     FROM Customer_Order__c
     WHERE Customer__c = :currentUser.ContactId
-    AND Order_Status__c = 'Confirmed'
+    AND Order_Status__c IN ('Confirmed', 'Delivered')
     WITH USER_MODE
     ORDER BY Order_Date__c DESC NULLS LAST
 ];

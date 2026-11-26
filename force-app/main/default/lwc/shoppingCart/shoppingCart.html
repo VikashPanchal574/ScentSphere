@@ -1,9 +1,19 @@
 
+
 <template>
     <section class="cart-container">
 
+        <!-- Back to Shop Button -->
+        <button
+            class="back-to-shop-button"
+            onclick={handleContinueShopping}
+            type="button">
+            ← Back to Shop
+        </button>
+
         <!-- Header -->
         <div class="cart-header">
+
             <div>
                 <p class="eyebrow">YOUR SELECTION</p>
                 <h1>Shopping Cart</h1>
@@ -12,6 +22,7 @@
                 </p>
             </div>
         </div>
+        
 
         <!-- Guest User -->
         <template if:true={showGuestMessage}>
@@ -66,6 +77,8 @@
                 <p>Loading your cart...</p>
             </div>
         </template>
+
+        
 
         <!-- Error -->
         <template if:true={errorMessage}>

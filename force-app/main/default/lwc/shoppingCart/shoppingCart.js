@@ -428,4 +428,8 @@ export default class ShoppingCart extends NavigationMixin(LightningElement) {
     handleContinueShopping() {
         window.location.assign('/scentsphere/shop');
     }
+    handleContinueShopping() {
+    window.location.assign('/scentsphere/shop');
 }
+}
+
